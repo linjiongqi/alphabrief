@@ -1,7 +1,13 @@
 # 盘后晶报 · AlphaBrief
 
-> **AI Native 自选股每日盘后浓缩日报 & 句子级溯源研聊工作台**  
+> **AI Native 自选股每日 15:30 主动推送盘后浓缩日报 & 句子级溯源研聊工作台**  
 > 面向同花顺 AI 产品创新笔试（题目 14｜开放命题）设计并实现。
+
+- **在线可操作 Web 产品 URL**：https://alphabrief-dzl.pages.dev/
+- **开源代码仓库**：https://github.com/linjiongqi/alphabrief
+- **产品需求与价值方案 PDF**：[AlphaBrief_产品价值方案.pdf](./AlphaBrief_产品价值方案.pdf)
+- **AI 使用与验证记录**：[AI_USAGE_LOG.md](./AI_USAGE_LOG.md)
+- **测试说明与验证报告**：[TESTING.md](./TESTING.md)
 
 ---
 
