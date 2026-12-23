@@ -27,21 +27,34 @@
       </button>
     </div>
 
-    <!-- Primary Quick Shortcuts & Auto-Push Schedule -->
+    <!-- Primary Quick Shortcuts & Personal Agent Memory -->
     <div class="px-3 space-y-2 text-[13px]">
-      <div class="rounded-xl border border-[#e5e5e2] bg-white p-2.5">
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-xs font-semibold text-[#171717]">⏰ 盘后自动推送</span>
+      <!-- Personal Agent Memory Card -->
+      <div class="rounded-xl border border-[#e5e5e2] bg-white p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-[#171717]">🧠 我的 Agent 记忆</span>
+          <span class="rounded bg-[#f4f4f1] px-1.5 py-0.5 text-[10px] text-[#525252]">已记住</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-[#525252]">
+          <span>投资偏好</span>
+          <select id="agent-style-select" class="rounded border border-[#e5e5e2] bg-[#f7f7f5] px-1.5 py-0.5 text-[11px] font-medium text-[#171717] focus:outline-none cursor-pointer">
+            <option value="稳健基本面">稳健基本面</option>
+            <option value="成长趋势派">成长趋势派</option>
+            <option value="红利防御派">红利防御派</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between pt-1 border-t border-[#f0f0ec]">
+          <span class="text-[11px] text-[#525252]">⏰ 15:30 自动推送</span>
           <label class="inline-flex items-center cursor-pointer">
             <input id="toggle-auto-push" type="checkbox" checked class="sr-only peer" />
             <div class="w-7 h-4 bg-gray-200 rounded-full peer peer-checked:bg-[#171717] relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-3"></div>
           </label>
         </div>
-        <div id="push-schedule-text" class="text-[11px] text-[#525252]">每个交易日 15:30 自动送达对话</div>
+        <div id="push-schedule-text" class="text-[10px] text-[#8a8a8a]">每个交易日收盘后主动送达</div>
       </div>
 
       <div class="space-y-0.5 pt-1">
-        <div class="px-2 pb-1 text-[11px] font-semibold text-[#8a8a8a]">已推送日报</div>
+        <div class="px-2 pb-1 text-[11px] font-semibold text-[#8a8a8a]">Agent 主动推送</div>
         <button id="side-btn-daily" class="flex w-full items-center justify-between rounded-lg bg-[#eaeae6] px-2.5 py-2 font-medium text-[#171717] transition">
           <span>📰 今日 15:30 盘后日报</span>
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>

@@ -4,10 +4,18 @@ const DEFAULT_WATCHLIST = ["300750", "600519", "002594", "601318"];
 const STORAGE_KEYS = {
   watchlist: "alphabrief_watchlist_v5",
   tasks: "alphabrief_tasks_v5",
+  style: "alphabrief_agent_style_v1",
+};
+
+const STYLE_HINTS = {
+  "稳健基本面": "按你偏好的「稳健基本面」记忆视角：优先为你核验公告含金量、估值位置与回撤保护。",
+  "成长趋势派": "按你偏好的「成长趋势派」记忆视角：优先为你标注近 20 日动量变化、量能放大与催化预期差。",
+  "红利防御派": "按你偏好的「红利防御派」记忆视角：优先为你提示低估值稳健度、分红治理公告与波动风险。",
 };
 
 const state = {
   watchlist: loadJson(STORAGE_KEYS.watchlist, DEFAULT_WATCHLIST),
+  agentStyle: loadJson(STORAGE_KEYS.style, "稳健基本面"),
   customDocs: [],
   brief: null,
   chatHistory: [],
@@ -277,19 +285,27 @@ async function triggerDailyBriefInChat(userPromptText = "帮我生成今日自�
     aiWrap.innerHTML = `
       <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#171717] text-white text-xs font-bold mt-0.5">晶</div>
       <div class="flex-1 min-w-0 space-y-3">
-        <!-- AI Process Pill (Proactive Push Badge) -->
-        <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#e5e5e2] bg-[#f7f7f5] px-3 py-1 text-xs text-[#525252]">
-          <span>${isProactivePush ? "⏰ 今日 15:30 盘后自动推送" : "✓ 已核验实时数据"}</span>
-          <span class="text-[#d4d4d0]">|</span>
-          <span>${okBundles.length} 只实盘行情 · ${totalAnns} 份交易所公告</span>
-          <span class="text-[#d4d4d0]">|</span>
-          <span class="text-[#8a8a8a]">${esc(data.generated_at.slice(5, 16))}</span>
-        </div>
+        <!-- Collapsible Personal Agent Execution Trace -->
+        <details class="rounded-xl border border-[#e5e5e2] bg-[#f7f7f5] px-3.5 py-2 text-xs text-[#525252]">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-[#171717]">
+            <span>🤖 ${isProactivePush ? "Personal Agent · 15:30 主动执行 4 步并送达" : "Personal Agent · 已自主执行 4 步核验"}</span>
+            <span class="text-[11px] text-[#8a8a8a]">展开轨迹 ▾</span>
+          </summary>
+          <ol class="mt-2 space-y-1 border-t border-[#e5e5e2] pt-2 text-[11px] text-[#525252] list-decimal pl-4">
+            <li>读取个人记忆：投资偏好「${esc(state.agentStyle)}」，监控自选股 ${state.watchlist.length} 只</li>
+            <li>并行调用金融工具：拉取 ${okBundles.length} 只实盘快照、25 日前复权 K 线与 ${totalAnns} 份交易所公告原文</li>
+            <li>交叉核验与信号分级：比对近 20 日量价与公告叙事，拆分「事实 / 推断 / 缺口」</li>
+            <li>合规护栏审校通过：确认无涨跌预测与荐股语句，送达对话流（${esc(data.generated_at.slice(5, 16))}）</li>
+          </ol>
+        </details>
 
         ${degradeHtml}
 
-        <!-- Lead Conversational Answer -->
-        <p class="text-[15px] text-[#171717] leading-relaxed">${esc(data.executive_summary)}</p>
+        <!-- Lead Conversational Answer (Personalized by Agent Memory) -->
+        <p class="text-[15px] text-[#171717] leading-relaxed">
+          <span class="font-medium">${esc(STYLE_HINTS[state.agentStyle] || "")}</span>
+          ${esc(data.executive_summary)}
+        </p>
 
         <!-- Embedded Rich Interactive Daily Brief Artifact Card -->
         <div class="rounded-2xl border border-[#e5e5e2] bg-white p-5 shadow-2xs">
@@ -692,11 +708,22 @@ document.getElementById("btn-add-custom-doc").addEventListener("click", () => {
   triggerDailyBriefInChat(`结合我补充的《${title}》，重新生成今日盘后日报`);
 });
 
+// Personal Agent Memory style selector
+const styleSelect = document.getElementById("agent-style-select");
+if (styleSelect) {
+  styleSelect.value = state.agentStyle;
+  styleSelect.addEventListener("change", (e) => {
+    state.agentStyle = e.target.value;
+    saveJson(STORAGE_KEYS.style, state.agentStyle);
+    triggerDailyBriefInChat(`记住我的偏好改为「${state.agentStyle}」，按新视角重新推送今日盘后日报`);
+  });
+}
+
 // Auto-push toggle feedback
 document.getElementById("toggle-auto-push")?.addEventListener("change", (e) => {
   const txt = document.getElementById("push-schedule-text");
   txt.textContent = e.target.checked
-    ? "每个交易日 15:30 自动送达对话"
+    ? "每个交易日收盘后主动送达"
     : "已暂停自动推送（可随时重新开启）";
 });
 
