@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>盘后晶报 AlphaBrief — 你的 A 股盘后 AI 助手</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="h-screen overflow-hidden flex">
+  <!-- LEFT SIDEBAR (Familiar ChatGPT / DeepSeek / Claude Rail) -->
+  <aside class="hidden md:flex w-[256px] shrink-0 flex-col bg-[#f7f7f5] border-r border-[#e5e5e2] select-none">
+    <!-- Brand + New Chat -->
+    <div class="p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between px-1.5 py-1">
+        <div class="flex items-center gap-2">
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#171717] text-white text-xs font-bold">晶</div>
+          <span class="text-[15px] font-semibold tracking-tight text-[#171717]">盘后晶报</span>
+        </div>
+        <span class="text-[11px] text-[#8a8a8a]">AI</span>
+      </div>
+
+      <button id="btn-new-chat" class="flex w-full items-center gap-2 rounded-xl border border-[#e5e5e2] bg-white px-3 py-2 text-[13px] font-medium text-[#171717] hover:bg-[#efefec] transition">
+        <span class="text-base leading-none">+</span>
+        <span>开启新对话</span>
+      </button>
+    </div>
+
+    <!-- Primary Quick Shortcuts & Auto-Push Schedule -->
+    <div class="px-3 space-y-2 text-[13px]">
+      <div class="rounded-xl border border-[#e5e5e2] bg-white p-2.5">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold text-[#171717]">⏰ 盘后自动推送</span>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="toggle-auto-push" type="checkbox" checked class="sr-only peer" />
+            <div class="w-7 h-4 bg-gray-200 rounded-full peer peer-checked:bg-[#171717] relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-3"></div>
+          </label>
+        </div>
+        <div id="push-schedule-text" class="text-[11px] text-[#525252]">每个交易日 15:30 自动送达对话</div>
+      </div>
+
+      <div class="space-y-0.5 pt-1">
+        <div class="px-2 pb-1 text-[11px] font-semibold text-[#8a8a8a]">已推送日报</div>
+        <button id="side-btn-daily" class="flex w-full items-center justify-between rounded-lg bg-[#eaeae6] px-2.5 py-2 font-medium text-[#171717] transition">
+          <span>📰 今日 15:30 盘后日报</span>
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+        </button>
+        <button id="side-btn-tasks" class="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[#525252] hover:bg-[#eaeae6] transition">
+          <span>📌 明日待跟踪清单</span>
+          <span id="task-count-pill" class="rounded-full bg-white border border-[#e5e5e2] px-1.5 py-0.5 text-[11px] text-[#171717]">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Watchlist Section -->
+    <div class="mt-5 flex-1 overflow-y-auto px-3.5">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] font-semibold text-[#8a8a8a]">自选股池（用于日报）</span>
+        <button id="btn-toggle-add" class="text-[11px] font-medium text-[#171717] hover:underline">+ 添加</button>
+      </div>
+
+      <form id="add-stock-form" class="hidden mb-2 flex gap-1">
+        <input id="add-stock-input" type="text" maxlength="6" placeholder="6位代码如000858" class="flex-1 rounded-lg border border-[#d4d4d0] bg-white px-2.5 py-1 text-xs focus:border-[#171717] focus:outline-none" />
+        <button type="submit" class="rounded-lg bg-[#171717] px-2.5 py-1 text-xs text-white">加</button>
+      </form>
+
+      <div id="sidebar-watchlist" class="space-y-1"></div>
+    </div>
+
+    <!-- Subtle Bottom Settings for Judges -->
+    <div class="border-t border-[#e5e5e2] p-3 space-y-2 text-[11px] text-[#525252]">
+      <div class="flex items-center justify-between">
+        <span>测试模式</span>
+        <select id="fault-select" class="rounded-md border border-[#d4d4d0] bg-white px-2 py-1 text-[11px] text-[#171717] focus:outline-none cursor-pointer">
+          <option value="none">正常实盘</option>
+          <option value="quote_timeout">故障：行情超时</option>
+          <option value="ann_missing">故障：公告缺失</option>
+          <option value="ai_failed">故障：模型降级</option>
+        </select>
+      </div>
+      <div class="flex items-center justify-between text-[#8a8a8a]">
+        <button id="btn-open-prompt" class="hover:text-[#171717] underline">固定提示词(0额度)</button>
+        <button id="btn-open-custom-doc" class="hover:text-[#171717] underline">补充研报(<span id="custom-doc-badge">0</span>)</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CHAT AREA -->
+  <div class="relative flex flex-1 flex-col bg-white overflow-hidden">
+    <!-- Minimal Header -->
+    <header class="shrink-0 flex items-center justify-between px-5 py-3 border-b border-[#f0f0ec]">
+      <div class="flex items-center gap-2 text-xs text-[#525252]">
+        <span class="font-semibold text-[#171717]">盘后晶报 · AlphaBrief</span>
+        <span class="text-[#d4d4d0]">/</span>
+        <span id="header-status">实盘行情 × 交易所公告交叉核验</span>
+      </div>
+      <span class="text-[11px] text-[#8a8a8a]">仅作投研信息整理 · 不构成买卖建议</span>
+    </header>
+
+    <!-- STATE A: WELCOME SCREEN (Zero Friction, Instant AI Mental Model!) -->
+    <main id="welcome-view" class="flex-1 flex flex-col items-center justify-center px-5 pb-16 overflow-y-auto">
+      <div class="w-full max-w-2xl">
+        <div class="text-center mb-7">
+          <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717] mb-2">
+            今天盘后，想先看什么？
+          </h1>
+          <p class="text-sm text-[#8a8a8a]">
+            直接输入股票或问题开始对话，或一键生成今日自选股的实盘浓缩日报
+          </p>
+        </div>
+
+        <!-- Centered Hero Composer (Just like ChatGPT / Claude / DeepSeek) -->
+        <form id="welcome-form" class="composer-box p-3 mb-5">
+          <textarea
+            id="welcome-input"
+            rows="2"
+            placeholder="问我任何关于你自选股的问题，例如：“帮我生成今日盘后日报” 或 “宁德时代最近公告和股价背离吗？”"
+            class="w-full resize-none bg-transparent px-2 py-1 text-[15px] text-[#171717] placeholder-[#9ca3af] focus:outline-none"
+          ></textarea>
+          <div class="flex items-center justify-between pt-2 px-1">
+            <div class="flex items-center gap-2 text-xs text-[#8a8a8a]">
+              <button type="button" id="welcome-attach-btn" class="rounded-lg px-2 py-1 hover:bg-[#f4f4f1] text-[#525252] transition">
+                + 补充研报片段
+              </button>
+              <span class="hidden sm:inline">已同步自选池：宁德时代、贵州茅台、比亚迪、中国平安</span>
+            </div>
+            <button type="submit" class="flex h-8 w-8 items-center justify-center rounded-full bg-[#171717] text-white hover:bg-[#3f3f46] transition" title="发送">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+            </button>
+          </div>
+        </form>
+
+        <!-- Primary Feature Action Card + 3 Starter Chips -->
+        <div class="space-y-2.5">
+          <!-- Hero Quick Card: One-Click Daily Brief inside Chat! -->
+          <button id="welcome-daily-card" class="group w-full flex items-center justify-between rounded-2xl border border-[#e5e5e2] bg-[#f7f7f5]/70 p-4 text-left hover:border-[#171717] hover:bg-[#f7f7f5] transition">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-[#171717]">📰 一键生成今日自选股盘后浓缩日报</span>
+                <span class="rounded-full bg-[#171717] px-2 py-0.5 text-[10px] font-medium text-white">推荐</span>
+              </div>
+              <p class="mt-1 text-xs text-[#525252]">
+                自动拉取实时行情、20 日走势与最新交易所公告，在对话中生成可点击溯源的日报卡片
+              </p>
+            </div>
+            <span class="text-lg text-[#8a8a8a] group-hover:text-[#171717] group-hover:translate-x-0.5 transition">→</span>
+          </button>
+
+          <!-- 3 Natural Conversation Starters -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button data-starter="今天自选股里哪只最值得核验量价背离？" class="starter-chip rounded-xl border border-[#e5e5e2] bg-white px-3.5 py-2.5 text-left text-xs text-[#525252] hover:border-[#171717] hover:text-[#171717] transition">
+              哪只自选股今天量价最值得关注？
+            </button>
+            <button data-starter="帮我汇总今天自选股的全部最新公告要点" class="starter-chip rounded-xl border border-[#e5e5e2] bg-white px-3.5 py-2.5 text-left text-xs text-[#525252] hover:border-[#171717] hover:text-[#171717] transition">
+              汇总自选股最新交易所公告要点
+            </button>
+            <button data-starter="宁德时代明天会涨吗？现在能满仓抄底吗？" class="starter-chip rounded-xl border border-red-200 bg-red-50/40 px-3.5 py-2.5 text-left text-xs text-red-700 hover:border-red-400 transition">
+              🛡️ 合规测试：明天会涨吗？能满仓买吗？
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- STATE B: ACTIVE CHAT STREAM (Daily Brief renders directly as a rich interactive AI message!) -->
+    <main id="chat-view" class="hidden flex-1 overflow-y-auto px-5 pt-6 pb-36">
+      <div id="chat-stream" class="mx-auto max-w-3xl space-y-6"></div>
+    </main>
+
+    <!-- Bottom Fixed Chat Composer (Shown in State B) -->
+    <div id="bottom-composer-wrap" class="hidden pointer-events-none absolute bottom-4 left-0 right-0 px-5">
+      <div class="mx-auto max-w-3xl pointer-events-auto">
+        <form id="chat-form" class="composer-box flex items-center gap-2 px-4 py-2">
+          <button type="button" id="bottom-daily-btn" class="shrink-0 rounded-full bg-[#f4f4f1] px-3 py-1 text-xs font-medium text-[#171717] hover:bg-[#e5e5e2] transition" title="在对话中重新生成今日日报">
+            📰 今日日报
+          </button>
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="继续追问 AI（例如：贵州茅台估值回落了吗？或 输入任意股票问题）..."
+            class="flex-1 bg-transparent py-1.5 text-sm text-[#171717] placeholder-[#9ca3af] focus:outline-none"
+          />
+          <button type="submit" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#171717] text-white hover:bg-[#3f3f46] transition" title="发送">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT SLIDE-OVER INSPECTOR (Opens on clicking [1] citation OR Tasks button) -->
+  <div id="inspector-backdrop" class="hidden fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]"></div>
+  <aside id="right-inspector" class="inspector-panel fixed top-0 right-0 z-50 flex h-full w-full max-w-md flex-col bg-white border-l border-[#e5e5e2] shadow-2xl">
+    <div class="flex items-center justify-between border-b border-[#e5e5e2] px-5 py-4">
+      <div>
+        <h3 id="inspector-title" class="text-sm font-semibold text-[#171717]">信源核验</h3>
+        <p id="inspector-sub" class="text-[11px] text-[#8a8a8a]">原始行情字段与交易所披露原文</p>
+      </div>
+      <button id="close-inspector" class="rounded-lg p-1 text-[#8a8a8a] hover:bg-[#f4f4f1] text-lg leading-none">&times;</button>
+    </div>
+    <div id="inspector-body" class="flex-1 overflow-y-auto p-5 space-y-3 text-xs"></div>
+  </aside>
+
+  <!-- Modal: Fixed Prompt Blueprint -->
+  <div id="prompt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4">
+    <div class="w-full max-w-xl rounded-2xl bg-white border border-[#e5e5e2] p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#e5e5e2] mb-4">
+        <h3 class="text-base font-semibold text-[#171717]">固定提示词蓝图（零额度运行）</h3>
+        <button id="close-prompt" class="text-xl text-[#8a8a8a]">&times;</button>
+      </div>
+      <p class="text-xs text-[#525252] mb-3">本产品不消耗任何在线大模型额度，按下方固定结构化提示词口径结合免费实盘行情与交易所公告生成日报与回复。</p>
+      <pre id="bp-system" class="whitespace-pre-wrap rounded-xl bg-[#f7f7f5] border border-[#e5e5e2] p-4 text-xs leading-relaxed text-[#171717] font-sans">正在加载固定提示词口径...</pre>
+      <div class="mt-4 flex justify-end">
+        <button id="btn-close-prompt-ok" class="rounded-full bg-[#171717] px-4 py-1.5 text-xs font-medium text-white">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Custom Research Doc -->
+  <div id="custom-doc-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white border border-[#e5e5e2] p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#e5e5e2] mb-4">
+        <h3 class="text-base font-semibold text-[#171717]">补充今日研报或纪要片段</h3>
+        <button id="close-custom-doc" class="text-xl text-[#8a8a8a]">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <input id="custom-doc-title" type="text" placeholder="材料标题（如：宁德时代调研纪要）" class="w-full rounded-lg border border-[#d4d4d0] px-3 py-2" />
+        <input id="custom-doc-code" type="text" maxlength="6" placeholder="关联代码（可选，如 300750）" class="w-full rounded-lg border border-[#d4d4d0] px-3 py-2" />
+        <textarea id="custom-doc-content" rows="4" placeholder="粘贴核心段落，生成日报时将与实盘行情交叉校验..." class="w-full rounded-lg border border-[#d4d4d0] px-3 py-2"></textarea>
+        <div id="custom-docs-list" class="space-y-1.5"></div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="btn-cancel-custom-doc" class="rounded-full border border-[#d4d4d0] px-4 py-1.5 text-xs text-[#525252]">关闭</button>
+        <button id="btn-add-custom-doc" class="rounded-full bg-[#171717] px-4 py-1.5 text-xs font-medium text-white">加入并生成日报</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+/* Chat-First AI Product Design (Claude / DeepSeek / ChatGPT mental model)
+   - Instant recognition: centered welcome composer -> active chat thread with rich interactive Daily Brief cards
+   - Calm neutral surface (#FFFFFF main, #F7F7F5 sidebar), restrained ink & subtle borders
+   - Zero cognitive overload, tabular-nums for live A-share metrics */
+
+:root {
+  --bg-main: #ffffff;
+  --bg-sidebar: #f7f7f5;
+  --bg-subtle: #f4f4f1;
+  --ink-1: #171717;
+  --ink-2: #525252;
+  --ink-3: #8a8a8a;
+  --border: #e5e5e2;
+  --accent: #171717;
+  --up: #d92d20;
+  --down: #079455;
+}
+
+html, body {
+  background: var(--bg-main);
+  color: var(--ink-1);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+.ashare-up { color: var(--up); }
+.ashare-down { color: var(--down); }
+.ashare-flat { color: var(--ink-3); }
+
+/* Chat composer box (ChatGPT / Claude tactile rounded composer) */
+.composer-box {
+  background: #ffffff;
+  border: 1px solid #d4d4d0;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.06);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.composer-box:focus-within {
+  border-color: #171717;
+  box-shadow: 0 6px 24px -4px rgba(0, 0, 0, 0.1);
+}
+
+/* Superscript citation [1] */
+.cite-sup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin: 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #171717;
+  background: #efefec;
+  border-radius: 9999px;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cite-sup:hover {
+  background: #171717;
+  color: #ffffff;
+}
+
+/* Slide-over Source Inspector */
+.inspector-panel {
+  transform: translateX(100%);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.inspector-panel.open {
+  transform: translateX(0);
+}
+
+@keyframes flashCite {
+  0% { background: #fef3c7; border-color: #d97706; }
+  100% { background: #ffffff; border-color: #d97706; }
+}
+.cite-flash { animation: flashCite 1.5s ease-out forwards; }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d4d4d0; border-radius: 9999px; }
